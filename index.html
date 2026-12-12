@@ -402,6 +402,18 @@
             font-size: 0.85rem; font-weight: 900; letter-spacing: 1px;
             box-shadow: 0 4px 14px rgba(212, 175, 55, 0.45);
         }
+
+        /* 我填寫的內容 */
+        .my-entry {
+            margin-top: 16px; padding: 14px 16px; border-radius: 16px; text-align: center;
+            background: rgba(255, 255, 255, 0.07); border: 1px dashed rgba(255, 211, 107, 0.55);
+        }
+        .my-entry-box { margin-top: 0; }
+        #myEntryResult { margin-top: 18px; }
+        .my-entry-body { text-align: center; padding: 10px 0 4px; }
+        .my-entry-zhuyin { font-size: 1.6rem; font-weight: 900; letter-spacing: 5px; color: #fff; word-break: break-all; }
+        .my-entry-box .hint-chip { background: rgba(255, 255, 255, 0.1); color: #ffe7a8; border-color: rgba(255, 211, 107, 0.5); }
+        .my-entry-none { font-size: 0.8rem; color: rgba(255, 255, 255, 0.5); margin-top: 4px; }
     </style>
 </head>
 <body>
@@ -477,6 +489,11 @@
             </div>
         </details>
 
+        <details class="rules my-entry-box hidden" id="myEntryWaiting" open>
+            <summary>📝 你填寫的願望</summary>
+            <div class="my-entry-body"></div>
+        </details>
+
         <div id="joinForm">
             <label class="field-label" for="myName">你的暱稱</label>
             <input type="text" id="myName" maxlength="20" placeholder="例：Tony">
@@ -527,6 +544,11 @@
 
             <div class="screenshot-hint">📸 請截圖保存，別告訴其他人喔！</div>
         </div>
+
+        <details class="rules my-entry-box hidden" id="myEntryResult">
+            <summary>📝 你填寫的願望</summary>
+            <div class="my-entry-body"></div>
+        </details>
 
         <div id="notInGameMsg" class="hidden">
             <p>😢 哎呀！你似乎沒有在這次的名單中。<br>可能是遊戲開始後你才進來。</p>
@@ -675,6 +697,8 @@
                 });
             }
 
+            renderMyEntry();
+
             if (myId && !myIdExistsOnServer) {
                 localStorage.removeItem('christmas_uid');
                 localStorage.removeItem('christmas_name');
@@ -716,6 +740,51 @@
     }
 
     checkLoginState();
+
+    // ==========================================
+    // 顯示「我當初填寫的內容」（等待中、抽籤後都看得到）
+    // ==========================================
+    function getHints(u) {
+        if (!u || !u.hints) return [];
+        return Array.isArray(u.hints) ? u.hints : Object.values(u.hints);
+    }
+
+    function fillMyEntry(el, me) {
+        const body = el.querySelector('.my-entry-body');
+        body.innerHTML = '';
+        if (!me) { el.classList.add('hidden'); return; }
+
+        const zy = document.createElement('div');
+        zy.className = 'my-entry-zhuyin';
+        zy.textContent = me.zhuyin || me.desc || '（沒有填寫）';
+        body.appendChild(zy);
+
+        const hints = getHints(me);
+        if (hints.length) {
+            const wrap = document.createElement('div');
+            wrap.className = 'hint-chips';
+            wrap.style.marginTop = '8px';
+            hints.forEach(h => {
+                const chip = document.createElement('span');
+                chip.className = 'hint-chip';
+                chip.textContent = h;
+                wrap.appendChild(chip);
+            });
+            body.appendChild(wrap);
+        } else {
+            const none = document.createElement('div');
+            none.className = 'my-entry-none';
+            none.textContent = '（沒有填提示詞）';
+            body.appendChild(none);
+        }
+        el.classList.remove('hidden');
+    }
+
+    function renderMyEntry() {
+        const me = allUsers.find(u => u.id === myId);
+        fillMyEntry(document.getElementById('myEntryWaiting'), me);
+        fillMyEntry(document.getElementById('myEntryResult'), me);
+    }
 
     function checkLoginState() {
         if (myId && myNameLocal) {
