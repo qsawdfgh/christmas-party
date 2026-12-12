@@ -277,12 +277,17 @@
         @keyframes ribbon { to { background-position: 200% 0; } }
         @keyframes cardIn { from { opacity: 0; transform: translateY(24px) scale(0.98); } to { opacity: 1; transform: none; } }
 
-        h1 {
-            font-size: 2.3rem; letter-spacing: 6px; text-shadow: none;
+        .app-title { font-size: 2.3rem; letter-spacing: 6px; text-shadow: none; }
+        .app-title .title-text {
             background: linear-gradient(180deg, #fff6d8 0%, #f3d27a 55%, #c99a2e 100%);
             -webkit-background-clip: text; background-clip: text; color: transparent;
             filter: drop-shadow(0 2px 12px rgba(243, 210, 122, 0.35));
         }
+        .app-title .title-emoji {
+            display: inline-block; letter-spacing: 0; font-size: 0.85em; vertical-align: 0.05em; margin-left: 2px;
+            animation: giftBounce 2.6s ease-in-out infinite;
+        }
+        @keyframes giftBounce { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-4px) rotate(-6deg); } }
         .sub-title {
             color: rgba(255, 255, 255, 0.6); font-size: 0.72rem; letter-spacing: 4px;
             text-transform: uppercase; font-weight: 700;
@@ -414,6 +419,15 @@
         .my-entry-zhuyin { font-size: 1.6rem; font-weight: 900; letter-spacing: 5px; color: #fff; word-break: break-all; }
         .my-entry-box .hint-chip { background: rgba(255, 255, 255, 0.1); color: #ffe7a8; border-color: rgba(255, 211, 107, 0.5); }
         .my-entry-none { font-size: 0.8rem; color: rgba(255, 255, 255, 0.5); margin-top: 4px; }
+
+        .result-box { padding-bottom: 34px; }
+        .result-box .bow { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.25)); }
+        .santa {
+            position: absolute; right: -14px; bottom: -18px; font-size: 3.2rem; line-height: 1;
+            transform: rotate(-8deg); filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.3));
+            animation: santaWave 3s ease-in-out infinite; transform-origin: 70% 90%;
+        }
+        @keyframes santaWave { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(4deg); } }
     </style>
 </head>
 <body>
@@ -475,7 +489,7 @@
 <div class="lights"><div class="light"></div><div class="light"></div><div class="light"></div><div class="light"></div><div class="light"></div><div class="light"></div><div class="light"></div></div>
 
 <div class="container" id="app">
-    <h1>聖誕交換禮物</h1>
+    <h1 class="app-title"><span class="title-text">聖誕交換禮物</span><span class="title-emoji">🎁</span></h1>
     <div class="sub-title">Christmas Gift Exchange 2026</div>
     <p id="statusText" style="font-size:0.9rem; color:#666; margin: 4px 0 8px;">🎄 正在連線北極伺服器...</p>
 
@@ -532,7 +546,8 @@
         <h2 style="color:var(--primary); margin-top:0;">🎉 配對完成！</h2>
 
         <div id="myResult" class="result-box hidden">
-            <div class="bow">🎁</div>
+            <div class="bow">🎄</div>
+            <div class="santa" aria-hidden="true">🎅</div>
 
             <div class="result-label">你要送的對象是</div>
             <h1 id="targetName"></h1>
