@@ -4,85 +4,172 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>🎄 聖誕交換禮物派對 🎁🎁🎁</title>
-    
+
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
 
     <style>
-        :root { 
-            --primary: #C41E3A; 
-            --green: #165B33; 
-            --gold: #D4AF37; 
+        :root {
+            --primary: #C41E3A;
+            --green: #165B33;
+            --gold: #D4AF37;
             --glass: rgba(255, 255, 255, 0.85);
         }
-        
+
         body {
-            margin: 0; 
+            margin: 0;
             font-family: 'Noto Sans TC', sans-serif;
-            background: url('https://images.unsplash.com/photo-1543589077-47d81606c1bf?q=80&w=2069&auto=format&fit=crop') no-repeat center center fixed;
-            background-size: cover;
-            min-height: 100vh; 
-            display: flex; 
-            align-items: center; 
+            background: linear-gradient(180deg, #050b1f 0%, #0b1a3a 45%, #1b2f5c 75%, #2c4677 100%) fixed;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
             justify-content: center;
-            position: relative; 
+            position: relative;
             overflow-x: hidden;
         }
 
-        body::before { 
-            content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; 
-            background: rgba(0, 0, 0, 0.4); z-index: 0; 
+        /* ===== 夜空場景背景（純 CSS / SVG，不需外部圖片） ===== */
+        .scene { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+
+        /* 星星：兩層錯開閃爍 */
+        .stars, .stars2 { position: absolute; inset: 0; }
+        .stars {
+            background-image:
+                radial-gradient(1.5px 1.5px at 20px 30px, #fff, transparent),
+                radial-gradient(1px 1px at 90px 70px, #fff, transparent),
+                radial-gradient(1.5px 1.5px at 160px 20px, #fff, transparent),
+                radial-gradient(1px 1px at 230px 110px, #fff, transparent),
+                radial-gradient(2px 2px at 300px 50px, #fff8d0, transparent);
+            background-size: 340px 200px;
+            animation: twinkle 4s ease-in-out infinite alternate;
+        }
+        .stars2 {
+            background-image:
+                radial-gradient(1px 1px at 50px 140px, #fff, transparent),
+                radial-gradient(1.5px 1.5px at 130px 170px, #cfe8ff, transparent),
+                radial-gradient(1px 1px at 200px 60px, #fff, transparent),
+                radial-gradient(1px 1px at 270px 160px, #fff, transparent);
+            background-size: 300px 220px;
+            animation: twinkle 5s ease-in-out infinite alternate-reverse;
+        }
+        @keyframes twinkle { from { opacity: 0.35; } to { opacity: 1; } }
+
+        /* 極光 */
+        .aurora {
+            position: absolute; top: -10%; left: -20%; width: 140%; height: 60%;
+            background:
+                radial-gradient(ellipse 40% 35% at 30% 50%, rgba(46, 230, 160, 0.35), transparent 70%),
+                radial-gradient(ellipse 35% 30% at 65% 40%, rgba(80, 160, 255, 0.28), transparent 70%),
+                radial-gradient(ellipse 30% 25% at 85% 60%, rgba(190, 90, 255, 0.22), transparent 70%);
+            filter: blur(30px);
+            animation: auroraMove 18s ease-in-out infinite alternate;
+        }
+        @keyframes auroraMove {
+            0%   { transform: translateX(0) skewX(-8deg); opacity: 0.8; }
+            50%  { transform: translateX(6%) skewX(6deg); opacity: 1; }
+            100% { transform: translateX(-4%) skewX(-4deg); opacity: 0.7; }
         }
 
+        /* 月亮 */
+        .moon {
+            position: absolute; top: 9%; right: 10%; width: 70px; height: 70px; border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #fffdf0, #f3e7b5 60%, #e2d08e);
+            box-shadow: 0 0 40px 12px rgba(255, 246, 200, 0.35), 0 0 120px 40px rgba(255, 246, 200, 0.12);
+        }
+
+        /* 雪地與樹林 */
+        .hills { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 34vh; min-height: 180px; }
+
+        /* 窗戶暖光小屋閃爍 */
+        .window-glow { animation: glow 3s ease-in-out infinite alternate; }
+        @keyframes glow { from { opacity: 0.75; } to { opacity: 1; } }
+
         .container {
-            position: relative; 
+            position: relative;
             background: var(--glass);
             backdrop-filter: blur(10px);
-            padding: 2.5rem; 
-            border-radius: 24px; 
-            width: 85%; 
-            max-width: 420px;
-			box-sizing: border-box;
-            text-align: center; 
-            z-index: 10; 
+            padding: 2.5rem;
+            border-radius: 24px;
+            width: 85%;
+            max-width: 440px;
+            box-sizing: border-box;
+            text-align: center;
+            z-index: 10;
+            margin: 40px 0;
             border: 2px solid rgba(255,255,255,0.6);
             box-shadow: 0 15px 35px rgba(0,0,0,0.3);
             animation: float 6s ease-in-out infinite;
         }
 
-		/* 手機專用優化 (螢幕小於 480px 時) */
-		@media (max-width: 480px) {
-    		.container {
-        		/* 手機上讓卡片稍微寬一點，視覺比較平衡 */
-        		width: 90%; 
-        
-        		/* 手機上 padding 改小一點，爭取文字空間 */
-        		padding: 1.5rem; 
-    		}
-		}
+        /* 手機專用優化 (螢幕小於 480px 時) */
+        @media (max-width: 480px) {
+            .container { width: 92%; padding: 1.5rem 1.2rem; }
+        }
 
         @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-10px); } 100% { transform: translateY(0px); } }
 
-        h1 { 
-            color: var(--primary); margin: 0 0 5px 0; font-weight: 900; 
+        h1 {
+            color: var(--primary); margin: 0 0 5px 0; font-weight: 900;
             letter-spacing: 2px; text-shadow: 2px 2px 0 #fff;
         }
-        
-        .sub-title { color: var(--green); font-size: 0.9rem; font-weight: bold; margin-bottom: 20px; }
 
-        input { 
-            width: 88%; padding: 14px; margin: 8px 0; 
-            border: 2px solid #fff; border-radius: 12px; font-size: 1rem; 
-            background: rgba(255,255,255,0.9); transition: 0.3s;
+        .sub-title { color: var(--green); font-size: 0.9rem; font-weight: bold; margin-bottom: 12px; }
+
+        .budget-badge {
+            display: inline-block; background: var(--green); color: #fff;
+            padding: 5px 14px; border-radius: 20px; font-size: 0.9rem; font-weight: bold;
+            margin-bottom: 10px; box-shadow: 0 3px 8px rgba(22,91,51,0.3);
+        }
+
+        /* 玩法說明 */
+        details.rules {
+            text-align: left; background: rgba(255,255,255,0.9); border-radius: 12px;
+            padding: 10px 14px; margin: 6px 0 14px; font-size: 0.9rem; color: #444; line-height: 1.7;
+            border: 2px dashed var(--gold);
+        }
+        details.rules summary { cursor: pointer; font-weight: bold; color: var(--primary); }
+        details.rules ol { padding-left: 1.2rem; margin: 8px 0 4px; }
+        details.rules .example {
+            background: #fff8e6; border-radius: 8px; padding: 8px 10px; margin-top: 6px;
+        }
+        .zy { letter-spacing: 3px; font-weight: 900; color: var(--primary); }
+
+        .field-label { display: block; text-align: left; font-size: 0.85rem; font-weight: bold; color: var(--green); margin: 10px 0 0 4px; }
+
+        input {
+            width: 100%; box-sizing: border-box; padding: 14px; margin: 6px 0;
+            border: 2px solid #fff; border-radius: 12px; font-size: 1rem;
+            background: rgba(255,255,255,0.9); transition: 0.3s; font-family: inherit;
         }
         input:focus { border-color: var(--green); outline: none; box-shadow: 0 0 10px rgba(22, 91, 51, 0.2); }
+        input.zhuyin-input { font-size: 1.4rem; letter-spacing: 4px; text-align: center; font-weight: bold; color: var(--primary); }
+        .hint-row { display: flex; gap: 6px; }
+        .hint-row input { font-size: 0.9rem; padding: 12px 8px; }
+
+        .help { font-size: 0.78rem; color: #777; text-align: left; margin: 0 0 4px 4px; line-height: 1.5; }
+
+        /* 注音小鍵盤 */
+        .kb-toggle {
+            background: none; border: none; box-shadow: none; color: var(--green);
+            font-size: 0.85rem; padding: 4px; margin: 0; width: auto; text-decoration: underline;
+        }
+        .keypad {
+            display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px;
+            background: rgba(255,255,255,0.7); padding: 8px; border-radius: 12px; margin: 4px 0 6px;
+        }
+        .keypad button {
+            margin: 0; padding: 8px 0; font-size: 1.05rem; border-radius: 8px; width: 100%;
+            background: #fff; color: #333; border: 1px solid #ddd; box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+        .keypad button.tone { color: var(--primary); }
+        .keypad button.wide { grid-column: span 2; font-size: 0.85rem; }
 
         button {
-            background: linear-gradient(135deg, var(--primary), #a01830); 
+            background: linear-gradient(135deg, var(--primary), #a01830);
             color: white; border: none; padding: 15px;
             border-radius: 50px; cursor: pointer; font-size: 1.1rem; width: 100%;
-            margin-top: 15px; font-weight: bold; 
+            margin-top: 15px; font-weight: bold; font-family: inherit;
             box-shadow: 0 5px 15px rgba(196, 30, 58, 0.4);
             border: 2px solid white; transition: transform 0.1s;
         }
@@ -90,77 +177,75 @@
         button.secondary { background: linear-gradient(135deg, var(--gold), #b8962e); color: #fff; box-shadow: 0 5px 15px rgba(212, 175, 55, 0.4); }
         button.danger { background: #666; font-size: 0.9rem; margin-top:30px; box-shadow: none; opacity: 0.8; }
 
-        .list-area { 
-            margin-top: 20px; text-align: left; max-height: 220px; overflow-y: auto; 
-            border-top: 2px dashed #ccc; padding-top: 15px; 
+        .list-area {
+            margin-top: 20px; text-align: left; max-height: 220px; overflow-y: auto;
+            border-top: 2px dashed #ccc; padding-top: 15px;
         }
-        .tag { 
-            background: white; color: var(--green); 
-            padding: 6px 14px; border-radius: 20px; display: inline-block; 
+        .tag {
+            background: white; color: var(--green);
+            padding: 6px 14px; border-radius: 20px; display: inline-block;
             margin: 4px; font-size: 0.9rem; font-weight: bold;
             box-shadow: 0 2px 5px rgba(0,0,0,0.1);
         }
         .my-tag { background: var(--primary); color: white; }
 
         /* ✨ 禮物結果卡片 ✨ */
-        .result-box { 
+        .result-box {
             background: white;
             background-image: radial-gradient(#f3e5f5 10%, transparent 11%), radial-gradient(#f3e5f5 10%, transparent 11%);
             background-size: 20px 20px;
-            color: #333; 
-            padding: 40px 20px; 
-            border-radius: 16px; 
-            margin-top: 25px; 
-            border: 4px solid var(--gold); 
+            color: #333;
+            padding: 40px 20px 25px;
+            border-radius: 16px;
+            margin-top: 25px;
+            border: 4px solid var(--gold);
             position: relative;
             box-shadow: 0 10px 40px rgba(0,0,0,0.2);
             animation: popIn 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55);
         }
-        
         .result-box::after {
-            content: 'TO:'; position: absolute; top: 15px; left: 15px; 
+            content: 'TO:'; position: absolute; top: 15px; left: 15px;
             font-size: 1rem; color: #999; font-weight: bold;
         }
-
         .bow {
             position: absolute; top: -30px; left: 50%; transform: translateX(-50%);
             font-size: 4rem; text-shadow: 0 5px 10px rgba(0,0,0,0.2);
         }
 
-        /* 調整說明文字樣式，讓它跟名字有區隔 */
-        #targetDesc { 
-            font-size: 1.1rem; 
-            color: #555; 
-            font-weight: bold; 
-            margin-top: 25px; 
-            line-height: 1.6;
-        }
-        
-        /* 強調形容詞 */
-        .highlight-desc {
-            color: var(--primary);
-            font-size: 1.3rem;
-            background: #fff0f0;
-            padding: 2px 8px;
-            border-radius: 5px;
-            border-bottom: 2px solid var(--primary);
-        }
+        .result-label { font-size: 1.05rem; color: #555; font-weight: bold; margin-top: 18px; line-height: 1.6; }
 
-        #targetName { 
-            color: var(--primary); font-size: 3.2rem; margin: 5px 0 20px 0; 
+        #targetName {
+            color: var(--primary); font-size: 3rem; margin: 5px 0 10px 0;
             font-weight: 900; line-height: 1.1; letter-spacing: -1px;
             word-break: break-all;
         }
 
+        .zhuyin-display {
+            display: inline-block; margin-top: 6px;
+            font-size: 2rem; font-weight: 900; letter-spacing: 6px; color: var(--primary);
+            background: #fff0f0; padding: 6px 16px; border-radius: 10px;
+            border-bottom: 3px solid var(--primary); word-break: break-all;
+        }
+        .old-desc { font-size: 1.3rem; letter-spacing: 0; }
+
+        .hint-chips { margin-top: 12px; }
+        .hint-chip {
+            display: inline-block; background: #fff8e6; color: #8a6d1a; border: 1px solid var(--gold);
+            border-radius: 16px; padding: 4px 12px; margin: 3px; font-size: 0.95rem; font-weight: bold;
+        }
+        .no-hint { font-size: 0.85rem; color: #999; }
+
+        .budget-line { margin-top: 16px; font-size: 0.95rem; color: var(--green); font-weight: bold; }
+
         .screenshot-hint {
             background: #f0f0f0; border-radius: 8px; padding: 8px;
             font-size: 0.8rem; color: #666; display: inline-block;
-			margin-top: 25px;
+            margin-top: 18px;
         }
 
         @keyframes popIn { 0% { transform: scale(0.5) rotate(-10deg); opacity: 0; } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
         .hidden { display: none !important; }
-        
+
         .lights { position: fixed; top: 0; width: 100%; display: flex; justify-content: center; gap: 30px; z-index: 5; pointer-events: none; }
         .light { width: 12px; height: 12px; border-radius: 50%; background: #ff3b3b; box-shadow: 0 0 15px #ff3b3b; animation: flash 1.5s infinite alternate; margin-top: -5px; position: relative;}
         .light::before { content: ''; position: absolute; top: -20px; left: 5px; width: 2px; height: 20px; background: #333; }
@@ -169,24 +254,244 @@
         @keyframes flash { 0% { opacity: 0.3; } 100% { opacity: 1; transform: scale(1.2); } }
         .snowflake { position: fixed; top: -10px; color: #fff; text-shadow: 0 0 5px #fff; z-index: 2; pointer-events: none; animation: fall linear forwards; }
         @keyframes fall { to { transform: translateY(105vh) rotate(360deg); } }
+
+        /* ==========================================================
+           ✨ 2026 改版主題：深色毛玻璃 × 金色點綴（覆寫上方舊樣式）
+           ========================================================== */
+        .container {
+            background: linear-gradient(160deg, rgba(20, 34, 70, 0.62), rgba(10, 18, 40, 0.72));
+            backdrop-filter: blur(18px) saturate(140%);
+            -webkit-backdrop-filter: blur(18px) saturate(140%);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 28px;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            color: #e8ecf5;
+            animation: cardIn 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+            overflow: hidden;
+        }
+        .container::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 5px;
+            background: linear-gradient(90deg, #c41e3a, #d4af37, #1f8a52, #d4af37, #c41e3a);
+            background-size: 200% 100%; animation: ribbon 6s linear infinite;
+        }
+        @keyframes ribbon { to { background-position: 200% 0; } }
+        @keyframes cardIn { from { opacity: 0; transform: translateY(24px) scale(0.98); } to { opacity: 1; transform: none; } }
+
+        h1 {
+            font-size: 2.3rem; letter-spacing: 6px; text-shadow: none;
+            background: linear-gradient(180deg, #fff6d8 0%, #f3d27a 55%, #c99a2e 100%);
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+            filter: drop-shadow(0 2px 12px rgba(243, 210, 122, 0.35));
+        }
+        .sub-title {
+            color: rgba(255, 255, 255, 0.6); font-size: 0.72rem; letter-spacing: 4px;
+            text-transform: uppercase; font-weight: 700;
+        }
+        .sub-title div {
+            display: inline-block; color: #ffd36b !important; letter-spacing: 1px;
+            border: 1px solid rgba(255, 211, 107, 0.5); border-radius: 20px;
+            padding: 3px 14px; margin-top: 10px !important; font-size: 0.85rem; text-transform: none;
+        }
+        #statusText {
+            color: rgba(255, 255, 255, 0.8) !important; display: inline-flex; align-items: center; gap: 8px;
+            background: rgba(255, 255, 255, 0.07); padding: 6px 14px; border-radius: 20px;
+        }
+        #statusText::before {
+            content: ''; width: 8px; height: 8px; border-radius: 50%; background: #3ee08f;
+            box-shadow: 0 0 0 0 rgba(62, 224, 143, 0.6); animation: pulse 2s infinite;
+        }
+        @keyframes pulse { 70% { box-shadow: 0 0 0 8px rgba(62, 224, 143, 0); } 100% { box-shadow: 0 0 0 0 rgba(62, 224, 143, 0); } }
+
+        details.rules {
+            background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(212, 175, 55, 0.45);
+            color: #dfe5f2; border-radius: 16px; padding: 12px 16px;
+        }
+        details.rules summary { color: #ffd36b; }
+        details.rules b { color: #fff; }
+        details.rules .example { background: rgba(255, 255, 255, 0.07); color: #cfd7e8; }
+        .zy { color: #ffd36b; }
+
+        .field-label { color: #ffd36b; font-size: 0.8rem; letter-spacing: 1px; margin-top: 14px; }
+        input {
+            background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff; border-radius: 14px;
+        }
+        input::placeholder { color: rgba(255, 255, 255, 0.4); }
+        input:focus { border-color: #f3d27a; box-shadow: 0 0 0 3px rgba(243, 210, 122, 0.2); background: rgba(255, 255, 255, 0.12); }
+        input.zhuyin-input { color: #ffd36b; }
+        .help { color: rgba(255, 255, 255, 0.5); }
+        .kb-toggle { color: #8fe3bd; text-decoration: none; }
+
+        .keypad { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .keypad button {
+            background: rgba(255, 255, 255, 0.1); color: #fff; border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: none; transition: background 0.15s;
+        }
+        .keypad button:active { background: rgba(243, 210, 122, 0.35); }
+        .keypad button.tone { color: #ff9cb0; }
+
+        button {
+            background: linear-gradient(135deg, #e8455c, #b3122f);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 10px 25px rgba(196, 30, 58, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+            letter-spacing: 2px; position: relative; overflow: hidden;
+        }
+        button:not(.kb-toggle):not(.keypad button)::after {
+            content: ''; position: absolute; top: 0; left: -60%; width: 40%; height: 100%;
+            background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+            animation: shine 3.5s ease-in-out infinite;
+        }
+        @keyframes shine { 0%, 60% { left: -60%; } 100% { left: 130%; } }
+        .keypad button::after, .kb-toggle::after { display: none; }
+        button.secondary {
+            background: linear-gradient(135deg, #f7dc8c, #c99a2e); color: #3a2800;
+            box-shadow: 0 10px 25px rgba(212, 175, 55, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+        }
+        button.danger { background: rgba(255, 255, 255, 0.1); box-shadow: none; letter-spacing: 0; }
+        button.danger::after { display: none; }
+
+        .list-area { border-top: 1px dashed rgba(255, 255, 255, 0.2); }
+        .tag {
+            background: rgba(255, 255, 255, 0.1); color: #fff; border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: none; animation: tagIn 0.4s ease both;
+        }
+        .my-tag { background: linear-gradient(135deg, #e8455c, #b3122f); border-color: transparent; }
+        @keyframes tagIn { from { opacity: 0; transform: scale(0.7); } to { opacity: 1; transform: none; } }
+
+        #waitingArea h3 { color: #ffd36b !important; }
+        #waitingArea p { color: rgba(255, 255, 255, 0.75) !important; }
+        #displayMyName { color: #ff9cb0 !important; }
+        #step2 h2 { color: #ffd36b !important; }
+        #notInGameMsg { color: rgba(255, 255, 255, 0.85); }
+        .result-box { box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), 0 0 40px rgba(243, 210, 122, 0.25); }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; }
+        }
+
+        /* ===== 照片背景（可切換） ===== */
+        .photo-bg {
+            position: absolute; inset: 0; background-size: cover; background-position: center;
+            opacity: 0; transition: opacity 0.9s ease;
+        }
+        .photo-shade {
+            position: absolute; inset: 0; opacity: 0; transition: opacity 0.9s ease;
+            background: linear-gradient(180deg, rgba(4, 8, 24, 0.35) 0%, rgba(4, 8, 24, 0.12) 40%, rgba(4, 8, 24, 0.55) 100%);
+        }
+        body.has-photo .photo-bg, body.has-photo .photo-shade { opacity: 1; }
+        body.has-photo .aurora, body.has-photo .moon, body.has-photo .hills { display: none; }
+        body.has-photo .stars, body.has-photo .stars2 { mix-blend-mode: screen; filter: opacity(0.55); }
+
+        /* 背景預覽切換列（網址加 ?preview=true 才會出現） */
+        .bg-switcher {
+            position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 50;
+            display: flex; gap: 6px; padding: 8px 10px; border-radius: 30px;
+            background: rgba(10, 18, 40, 0.8); backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2); box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+        }
+        .bg-switcher button {
+            width: auto; margin: 0; padding: 8px 13px; font-size: 0.85rem; letter-spacing: 0;
+            background: rgba(255, 255, 255, 0.1); box-shadow: none; border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .bg-switcher button::after { display: none; }
+        .bg-switcher button.active { background: linear-gradient(135deg, #f7dc8c, #c99a2e); color: #3a2800; }
     </style>
 </head>
 <body>
+
+<div class="scene" aria-hidden="true">
+    <div class="photo-bg" id="photoBg"></div>
+    <div class="photo-shade"></div>
+    <div class="aurora"></div>
+    <div class="stars"></div>
+    <div class="stars2"></div>
+    <div class="moon"></div>
+    <svg class="hills" viewBox="0 0 1440 400" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+            <linearGradient id="snowFar" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#9fb6d9"/><stop offset="1" stop-color="#6f88b3"/>
+            </linearGradient>
+            <linearGradient id="snowNear" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#f4f8ff"/><stop offset="1" stop-color="#c9d8f0"/>
+            </linearGradient>
+            <g id="tree"><polygon points="0,-60 -16,-28 -8,-28 -22,0 22,0 8,-28 16,-28"/></g>
+        </defs>
+        <!-- 遠山 -->
+        <path d="M0,230 C180,170 320,210 480,180 C640,150 760,200 920,170 C1080,140 1240,190 1440,160 L1440,400 L0,400 Z" fill="url(#snowFar)" opacity="0.85"/>
+        <!-- 遠處樹林 -->
+        <g fill="#2a4166" opacity="0.9">
+            <use href="#tree" transform="translate(140,215) scale(0.7)"/>
+            <use href="#tree" transform="translate(175,210) scale(0.9)"/>
+            <use href="#tree" transform="translate(560,190) scale(0.8)"/>
+            <use href="#tree" transform="translate(600,195) scale(0.6)"/>
+            <use href="#tree" transform="translate(1010,170) scale(0.85)"/>
+            <use href="#tree" transform="translate(1050,175) scale(0.65)"/>
+            <use href="#tree" transform="translate(1300,175) scale(0.75)"/>
+        </g>
+        <!-- 近處雪地 -->
+        <path d="M0,300 C200,250 380,290 560,270 C760,248 900,300 1100,275 C1260,256 1360,280 1440,270 L1440,400 L0,400 Z" fill="url(#snowNear)"/>
+        <!-- 近處聖誕樹（深綠） -->
+        <g fill="#174d34">
+            <use href="#tree" transform="translate(80,300) scale(1.5)"/>
+            <use href="#tree" transform="translate(130,305) scale(1.1)"/>
+            <use href="#tree" transform="translate(1330,285) scale(1.6)"/>
+            <use href="#tree" transform="translate(1385,292) scale(1.15)"/>
+        </g>
+        <!-- 樹頂星星 -->
+        <g fill="#ffd34d">
+            <circle cx="80" cy="210" r="4"/><circle cx="1330" cy="189" r="4.5"/>
+        </g>
+        <!-- 小木屋 -->
+        <g transform="translate(1180,250)">
+            <rect x="0" y="0" width="70" height="42" fill="#5a3825"/>
+            <polygon points="-10,2 35,-30 80,2" fill="#f4f8ff"/>
+            <rect x="48" y="-28" width="9" height="18" fill="#5a3825"/>
+            <rect class="window-glow" x="12" y="12" width="16" height="14" fill="#ffcf6b"/>
+            <rect class="window-glow" x="42" y="12" width="16" height="14" fill="#ffcf6b"/>
+            <rect x="12" y="42" width="58" height="4" fill="#f4f8ff"/>
+        </g>
+    </svg>
+</div>
 
 <div class="lights"><div class="light"></div><div class="light"></div><div class="light"></div><div class="light"></div><div class="light"></div><div class="light"></div><div class="light"></div></div>
 
 <div class="container" id="app">
     <h1>聖誕交換禮物</h1>
-    <div class="sub-title">Christmas Gift Exchange 2025</div>
-    <p id="statusText" style="font-size:0.9rem; color:#666;">🎄 正在連線北極伺服器...</p>
+    <div class="sub-title">Christmas Gift Exchange 2026</div>
+    <p id="statusText" style="font-size:0.9rem; color:#666; margin: 4px 0 8px;">🎄 正在連線北極伺服器...</p>
 
     <div id="step1">
+        <details class="rules" id="rulesBox" open>
+            <summary>📜 今年玩法：注音猜禮物</summary>
+            用<b>注音</b>寫出想要的禮物，可加 <b>2–3 個提示詞</b>（英文諧音也寫在這），抽完各自意會去買！
+            <div class="example">
+                例：<span class="zy">ㄕㄌㄇㄧㄒㄅ</span>（生活有關）<br>
+                → 史萊姆一小杯？水蓮買一小把？
+            </div>
+        </details>
+
         <div id="joinForm">
-            <input type="text" id="myName" placeholder="你的暱稱 (例: Tony)">
-            <input type="text" id="myDesc" placeholder="許願禮物形容詞 (例: 實用的)">
+            <label class="field-label" for="myName">你的暱稱</label>
+            <input type="text" id="myName" maxlength="20" placeholder="例：Tony">
+
+            <label class="field-label" for="myZhuyin">想要的禮物（注音）</label>
+            <input type="text" id="myZhuyin" class="zhuyin-input" maxlength="30" placeholder="ㄕㄌㄇㄧㄒㄅ" autocomplete="off">
+            <div style="text-align:left;">
+                <button type="button" class="kb-toggle" id="kbToggle" onclick="toggleKeypad()">⌨️ 打開注音小鍵盤</button>
+            </div>
+            <div class="keypad hidden" id="keypad"></div>
+            <p class="help">只能輸入注音，手機可用小鍵盤點選。</p>
+
+            <label class="field-label">提示詞（選填，最多 3 個）</label>
+            <div class="hint-row">
+                <input type="text" id="hint1" maxlength="20" placeholder="提示 1">
+                <input type="text" id="hint2" maxlength="20" placeholder="提示 2">
+                <input type="text" id="hint3" maxlength="20" placeholder="提示 3">
+            </div>
+
             <button onclick="joinGame()" id="joinBtn">🎅 進入小屋</button>
         </div>
-        
+
         <div id="waitingArea" class="hidden">
             <h3 style="color:var(--gold); margin-bottom:5px;">等待其他人到齊...</h3>
             <p style="margin:0; color:#555;">你的身份：<span id="displayMyName" style="font-weight:bold; color:var(--primary);"></span></p>
@@ -201,77 +506,74 @@
 
     <div id="step2" class="hidden">
         <h2 style="color:var(--primary); margin-top:0;">🎉 配對完成！</h2>
-        
+
         <div id="myResult" class="result-box hidden">
             <div class="bow">🎁</div>
-            
-            <div id="targetDesc"></div>
-            
+
+            <div class="result-label">你要送的對象是</div>
             <h1 id="targetName"></h1>
+
+            <div class="result-label">他想要的禮物是</div>
+            <div class="zhuyin-display" id="targetZhuyin"></div>
+
+            <div class="hint-chips" id="targetHints"></div>
+
             <div class="screenshot-hint">📸 請截圖保存，別告訴其他人喔！</div>
         </div>
-        
+
         <div id="notInGameMsg" class="hidden">
             <p>😢 哎呀！你似乎沒有在這次的名單中。<br>可能是遊戲開始後你才進來。</p>
         </div>
-        
+
         <button class="danger" onclick="resetGame()">🔄 重新開始 (Reset Game)</button>
     </div>
 </div>
 
 <script>
     // ==========================================
-    // ⚠️ 請在此處貼上你的 Firebase Config ⚠️
+    // Firebase Config
     // ==========================================
     const firebaseConfig = {
-  		apiKey: "AIzaSyDsmR6x-yh6O7w7SPetrm6VdSHXN0mCeU0",
-  		authDomain: "christmas-exchange-ed1d8.firebaseapp.com",
-	  	databaseURL: "https://christmas-exchange-ed1d8-default-rtdb.firebaseio.com",
-  		projectId: "christmas-exchange-ed1d8",
-  		storageBucket: "christmas-exchange-ed1d8.firebasestorage.app",
-  		messagingSenderId: "262833174996",
-  		appId: "1:262833174996:web:627a2d84cc3eff11e7fe41"
-	};
+        apiKey: "AIzaSyDsmR6x-yh6O7w7SPetrm6VdSHXN0mCeU0",
+        authDomain: "christmas-exchange-ed1d8.firebaseapp.com",
+        databaseURL: "https://christmas-exchange-ed1d8-default-rtdb.firebaseio.com",
+        projectId: "christmas-exchange-ed1d8",
+        storageBucket: "christmas-exchange-ed1d8.firebasestorage.app",
+        messagingSenderId: "262833174996",
+        appId: "1:262833174996:web:627a2d84cc3eff11e7fe41"
+    };
 
     if (!firebase.apps.length) {
-        if(firebaseConfig.apiKey) firebase.initializeApp(firebaseConfig);
+        if (firebaseConfig.apiKey) firebase.initializeApp(firebaseConfig);
         else console.error("請記得填寫 Firebase Config!");
     }
-    
+
     let db, participantsRef, assignmentsRef;
-	if(firebase.apps.length) {
+    if (firebase.apps.length) {
         db = firebase.database();
 
-        // 1. 檢查網址有沒有 'room' 參數
         const params = new URLSearchParams(window.location.search);
         const roomId = params.get('room');
 
         if (roomId) {
-            // ============================
-            // 情況 A：網址有帶房間號碼 (給第二組人用的)
-            // ============================
-            // 資料會存在： "roomName/participants"
+            // 有帶房間號碼：資料存在 "roomId/participants"
             participantsRef = db.ref(roomId + '/participants');
             assignmentsRef = db.ref(roomId + '/assignments');
 
-            // 1. 把網址中的底線 "_" 替換成換行符號 "<br>"
-            // 2. 使用 innerHTML 來讓換行生效
-            // 3. 加一點樣式讓群組名獨立一行，顏色設為紅色比較顯眼
-            const displayName = roomId.replace(/_/g, '<br>'); 
-            
-            document.querySelector('.sub-title').innerHTML += 
-                `<div style="color: #ff5555; margin-top: 8px; line-height: 1.4;">${displayName}</div>`;
-            
-            console.log("目前使用新房間模式:", roomId);
+            // 房間名稱顯示在副標題下，底線 "_" 會變成換行
+            const roomDiv = document.createElement('div');
+            roomDiv.style.cssText = 'color: #ff5555; margin-top: 8px; line-height: 1.4;';
+            roomId.split('_').forEach((part, i) => {
+                if (i > 0) roomDiv.appendChild(document.createElement('br'));
+                roomDiv.appendChild(document.createTextNode(part));
+            });
+            document.querySelector('.sub-title').appendChild(roomDiv);
 
+            console.log("目前使用房間模式:", roomId);
         } else {
-            // ============================
-            // 情況 B：網址沒有參數 (原本的連結)
-            // ============================
-            // ⚠️ 保持完全不動，確保舊資料庫路徑不變
+            // 沒有參數：沿用舊的資料庫路徑
             participantsRef = db.ref('participants');
             assignmentsRef = db.ref('assignments');
-            
             console.log("目前使用預設(舊)模式");
         }
     }
@@ -283,12 +585,64 @@
     let myNameLocal = localStorage.getItem('christmas_name');
     let allUsers = [];
 
-    if(participantsRef) {
+    // ==========================================
+    // 注音小鍵盤
+    // ==========================================
+    const ZHUYIN_KEYS = [
+        'ㄅ','ㄆ','ㄇ','ㄈ','ㄉ','ㄊ','ㄋ','ㄌ',
+        'ㄍ','ㄎ','ㄏ','ㄐ','ㄑ','ㄒ','ㄓ','ㄔ',
+        'ㄕ','ㄖ','ㄗ','ㄘ','ㄙ','ㄧ','ㄨ','ㄩ',
+        'ㄚ','ㄛ','ㄜ','ㄝ','ㄞ','ㄟ','ㄠ','ㄡ',
+        'ㄢ','ㄣ','ㄤ','ㄥ','ㄦ'
+    ];
+    const TONE_KEYS = ['ˊ','ˇ','ˋ','˙'];
+    // 注音符號（含擴充）、聲調、空白
+    const ZHUYIN_ALLOWED = /^[ㄅ-ㄯㆠ-ㆿˇˊˋ˙ 　]+$/;
+    const ZHUYIN_ANY = /[ㄅ-ㄯㆠ-ㆿ]/;
+
+    (function buildKeypad() {
+        const pad = document.getElementById('keypad');
+        const input = document.getElementById('myZhuyin');
+        const addKey = (label, onTap, cls) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = label;
+            if (cls) b.className = cls;
+            b.addEventListener('click', onTap);
+            pad.appendChild(b);
+        };
+        const insert = (ch) => {
+            if (input.value.length >= 30) return;
+            input.value += ch;
+        };
+        ZHUYIN_KEYS.forEach(k => addKey(k, () => insert(k)));
+        TONE_KEYS.forEach(k => addKey(k, () => insert(k), 'tone'));
+        addKey('空白', () => insert(' '), 'wide');
+        addKey('⌫', () => { input.value = Array.from(input.value).slice(0, -1).join(''); }, '');
+        addKey('清除', () => { input.value = ''; }, 'wide');
+    })();
+
+    function toggleKeypad() {
+        const pad = document.getElementById('keypad');
+        const btn = document.getElementById('kbToggle');
+        const input = document.getElementById('myZhuyin');
+        const willShow = pad.classList.contains('hidden');
+        pad.classList.toggle('hidden', !willShow);
+        btn.textContent = willShow ? '⌨️ 收起注音小鍵盤' : '⌨️ 打開注音小鍵盤';
+        // 小鍵盤打開時，避免手機系統鍵盤跳出來擋畫面
+        if (willShow) { input.setAttribute('inputmode', 'none'); input.blur(); }
+        else { input.removeAttribute('inputmode'); }
+    }
+
+    // ==========================================
+    // 名單與配對結果監聽
+    // ==========================================
+    if (participantsRef) {
         participantsRef.on('value', (snapshot) => {
             const listDiv = document.getElementById('listArea');
             listDiv.innerHTML = '';
             allUsers = [];
-            
+
             const data = snapshot.val();
             let myIdExistsOnServer = false;
 
@@ -300,26 +654,22 @@
 
                     const span = document.createElement('span');
                     span.className = 'tag';
-                    if(key === myId) span.classList.add('my-tag');
-                    
-                    if (key === myId) {
-                        span.innerText = `⛄ ${u.name}`; 
-                    } else {
-                        span.innerText = `❄️ ${u.name}`; 
-                    }
+                    if (key === myId) span.classList.add('my-tag');
+                    span.innerText = (key === myId ? '⛄ ' : '❄️ ') + u.name;
                     listDiv.appendChild(span);
                 });
             }
-            
+
             if (myId && !myIdExistsOnServer) {
-                localStorage.clear();
+                localStorage.removeItem('christmas_uid');
+                localStorage.removeItem('christmas_name');
                 location.reload();
                 return;
             }
 
             const startBtn = document.getElementById('adminStartBtn');
             const statusText = document.getElementById('statusText');
-            
+
             if (allUsers.length >= 2) {
                 if (isAdmin) {
                     startBtn.classList.remove('hidden');
@@ -332,6 +682,9 @@
                 startBtn.classList.add('hidden');
                 statusText.innerText = "等待大家加入中... (至少需要2人)";
             }
+        }, (err) => {
+            document.getElementById('statusText').innerText = "⚠️ 無法連線資料庫（請檢查 Firebase 規則）";
+            console.error(err);
         });
 
         assignmentsRef.on('value', (snapshot) => {
@@ -352,21 +705,33 @@
             document.getElementById('joinForm').classList.add('hidden');
             document.getElementById('waitingArea').classList.remove('hidden');
             document.getElementById('displayMyName').innerText = myNameLocal;
+            document.getElementById('rulesBox').removeAttribute('open');
         }
     }
 
     function joinGame() {
-        if(!db) return alert("請先在程式碼中填入 Firebase Config！");
+        if (!db) return alert("請先在程式碼中填入 Firebase Config！");
         const name = document.getElementById('myName').value.trim();
-        const desc = document.getElementById('myDesc').value.trim();
-        if (!name || !desc) return alert("請輸入完整資訊！");
+        const zhuyin = document.getElementById('myZhuyin').value.trim().replace(/\s+/g, ' ');
+        const hints = ['hint1', 'hint2', 'hint3']
+            .map(id => document.getElementById(id).value.trim())
+            .filter(h => h);
+
+        if (!name) return alert("請輸入暱稱！");
+        if (!zhuyin) return alert("請用注音輸入你想要的禮物！");
+        if (!ZHUYIN_ALLOWED.test(zhuyin) || !ZHUYIN_ANY.test(zhuyin)) {
+            return alert("禮物只能用注音符號輸入喔！（ㄅㄆㄇㄈ…）\n中文或英文提示請寫在提示詞欄位。");
+        }
         if (allUsers.some(u => u.name === name)) return alert("這個名字有人用過了，換一個吧！");
 
         const newRef = participantsRef.push();
         myId = newRef.key;
         myNameLocal = name;
 
-        newRef.set({ name, desc }).then(() => {
+        const payload = { name, zhuyin };
+        if (hints.length) payload.hints = hints;
+
+        newRef.set(payload).then(() => {
             localStorage.setItem('christmas_uid', myId);
             localStorage.setItem('christmas_name', name);
             checkLoginState();
@@ -377,20 +742,28 @@
         if (!isAdmin) return;
         if (!confirm("確定所有人都加入了嗎？要開始抽獎囉！")) return;
 
-        let givers = [...allUsers];
-        let receivers = [...allUsers];
-        let isValid = false;
+        const givers = [...allUsers];
+        const receivers = [...allUsers];
 
+        // Fisher–Yates 洗牌，直到沒有人抽到自己
+        const shuffle = (arr) => {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+        };
+
+        let isValid = false;
         let attempts = 0;
         while (!isValid && attempts < 1000) {
-            receivers.sort(() => Math.random() - 0.5);
+            shuffle(receivers);
             isValid = !givers.some((u, i) => u.id === receivers[i].id);
             attempts++;
         }
 
-        if(!isValid) return alert("配對失敗(人數太少或運氣不好)，請重試一次！");
+        if (!isValid) return alert("配對失敗(人數太少或運氣不好)，請重試一次！");
 
-        let resultMap = {};
+        const resultMap = {};
         givers.forEach((giver, i) => {
             resultMap[giver.id] = receivers[i];
         });
@@ -399,7 +772,7 @@
     }
 
     // ==========================================
-    // ⬇️ 修改後的結果顯示邏輯 (含兩段式文字) ⬇️
+    // 顯示抽籤結果
     // ==========================================
     function showResult(assignments) {
         document.getElementById('step1').classList.add('hidden');
@@ -411,60 +784,117 @@
             document.getElementById('myResult').classList.remove('hidden');
             document.getElementById('notInGameMsg').classList.add('hidden');
 
-            // 1. 修改上方小標題
-            document.getElementById('targetDesc').innerText = "你要送的對象是";
+            document.getElementById('targetName').innerText = target.name;
 
-            // 2. 修改中間大名字
-            const nameEl = document.getElementById('targetName');
-            nameEl.innerText = target.name;
-
-            // 3. 處理下方「期待禮物」的文字
-            // 檢查是否已經建立過 giftInfo 區塊，如果沒有就建立一個新的插在名字下面
-            let giftInfo = document.getElementById('giftInfo');
-            
-            if (!giftInfo) {
-                giftInfo = document.createElement('div');
-                giftInfo.id = 'giftInfo';
-                
-                // 設定樣式，讓它跟上方的說明文字風格一致
-                giftInfo.style.marginTop = '15px';       // 與名字的距離
-                giftInfo.style.fontSize = '1.1rem';      // 字體大小
-                giftInfo.style.color = '#555';           // 顏色
-                giftInfo.style.fontWeight = 'bold';      // 粗體
-                giftInfo.style.lineHeight = '1.6';       // 行高
-                
-                // 將這個新區塊插入到名字 (nameEl) 的後面
-                nameEl.after(giftInfo);
+            const zyEl = document.getElementById('targetZhuyin');
+            if (target.zhuyin) {
+                zyEl.classList.remove('old-desc');
+                zyEl.innerText = target.zhuyin;
+            } else {
+                // 相容舊資料（去年的形容詞欄位）
+                zyEl.classList.add('old-desc');
+                zyEl.innerText = target.desc || '（沒有填寫）';
             }
 
-            // 設定內容文字，形容詞一樣保留漂亮的粉紅底色
-            giftInfo.innerHTML = `他期待的禮物是 <span class="highlight-desc">「${target.desc}」</span>`;
-
+            const hintsEl = document.getElementById('targetHints');
+            hintsEl.innerHTML = '';
+            const hints = Array.isArray(target.hints)
+                ? target.hints
+                : (target.hints ? Object.values(target.hints) : []);
+            if (hints.length) {
+                const label = document.createElement('div');
+                label.className = 'result-label';
+                label.style.marginTop = '10px';
+                label.innerText = '💡 提示詞';
+                hintsEl.appendChild(label);
+                hints.forEach(h => {
+                    const chip = document.createElement('span');
+                    chip.className = 'hint-chip';
+                    chip.innerText = h;
+                    hintsEl.appendChild(chip);
+                });
+            } else if (target.zhuyin) {
+                const none = document.createElement('div');
+                none.className = 'no-hint';
+                none.innerText = '（沒有提示，全靠你的悟性了 🧐）';
+                hintsEl.appendChild(none);
+            }
         } else {
             document.getElementById('myResult').classList.add('hidden');
             document.getElementById('notInGameMsg').classList.remove('hidden');
         }
 
         const resetBtn = document.querySelector('button.danger');
-        if (isAdmin) {
-            resetBtn.classList.remove('hidden');
-        } else {
-            resetBtn.classList.add('hidden');
-        }
+        resetBtn.classList.toggle('hidden', !isAdmin);
     }
 
     function resetGame() {
         if (!isAdmin) return;
-        if(confirm("警告：這會清除所有結果並強制所有人登出！確定要開始新的一局？")) {
+        if (confirm("警告：這會清除所有結果並強制所有人登出！確定要開始新的一局？")) {
             participantsRef.remove();
             assignmentsRef.remove();
         }
     }
 
-    setInterval(()=>{
+
+    // ==========================================
+    // 🌌 背景照片（Unsplash，免費授權）
+    //   網址 ?bg=0 → 純 CSS 夜景；?bg=1~6 → 指定照片
+    //   網址 ?preview=true → 畫面下方出現切換列，方便比較
+    // ==========================================
+    const DEFAULT_BG = 4;   // ← 選定後改這個數字就好
+    const BG_PHOTOS = {
+        1: 'https://images.unsplash.com/photo-1764366795867-a0e7fcbf791e', // 多洛米蒂雪山星空
+        2: 'https://images.unsplash.com/photo-1515705576963-95cad62945b6', // 南阿爾卑斯銀河
+        3: 'https://images.unsplash.com/photo-1718215005635-5b9210806aec', // 松樹剪影銀河
+        4: 'https://images.unsplash.com/photo-1509773896068-7fd415d91e2e', // 湖邊銀河
+        5: 'https://images.unsplash.com/photo-1667667515578-bab41f093e40', // 法國山脈星空
+        6: 'https://images.unsplash.com/photo-1562276400-da9c38382068'     // 山與草地星空
+    };
+    const BG_QUERY = '?fm=jpg&q=70&w=1920&auto=format&fit=crop';
+
+    function applyBackground(n) {
+        const el = document.getElementById('photoBg');
+        document.querySelectorAll('.bg-switcher button').forEach(b =>
+            b.classList.toggle('active', Number(b.dataset.bg) === n));
+        if (!BG_PHOTOS[n]) { document.body.classList.remove('has-photo'); return; }
+        const url = BG_PHOTOS[n] + BG_QUERY;
+        const img = new Image();
+        img.onload = () => {
+            el.style.backgroundImage = `url('${url}')`;
+            document.body.classList.add('has-photo');
+        };
+        img.onerror = () => {
+            console.warn('背景照片載入失敗，改用夜景');
+            document.body.classList.remove('has-photo');
+        };
+        img.src = url;
+    }
+
+    (function initBackground() {
+        const q = new URLSearchParams(window.location.search);
+        const picked = q.has('bg') ? Number(q.get('bg')) : DEFAULT_BG;
+
+        if (q.get('preview') === 'true') {
+            const bar = document.createElement('div');
+            bar.className = 'bg-switcher';
+            [0, 1, 2, 3, 4, 5, 6].forEach(n => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.dataset.bg = n;
+                b.textContent = n === 0 ? '夜景' : n;
+                b.addEventListener('click', () => applyBackground(n));
+                bar.appendChild(b);
+            });
+            document.body.appendChild(bar);
+        }
+        applyBackground(picked);
+    })();
+
+    setInterval(() => {
         const s = document.createElement('div');
         s.className = 'snowflake';
-        s.innerHTML = ['❄', '❅', '❆'][Math.floor(Math.random()*3)];
+        s.innerHTML = ['❄', '❅', '❆'][Math.floor(Math.random() * 3)];
         s.style.left = Math.random() * 100 + 'vw';
         s.style.animationDuration = Math.random() * 3 + 5 + 's';
         s.style.opacity = Math.random() * 0.5 + 0.3;
